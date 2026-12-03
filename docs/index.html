@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>מערכת תמלול — Kaggle GPU</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="mark">ת</div>
+      <div><p class="eyebrow">WHISPER · KAGGLE GPU</p><h1>מערכת תמלול</h1><p class="sub">העלאת הקלטה וקבלת תמלול בעברית או באנגלית</p></div>
+    </header>
+    <section class="panel">
+      <h2>תמלול חדש</h2>
+      <label for="audioFile">בחירת קובץ שמע</label>
+      <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm">
+      <div class="or">או</div>
+      <label for="audioUrl">קישור ישיר לקובץ שמע</label>
+      <input id="audioUrl" type="url" placeholder="https://example.com/recording.mp3" dir="ltr">
+      <div class="row">
+        <div class="field">
+          <label for="language">שפת התמלול</label>
+          <select id="language"><option value="he">עברית</option><option value="en">אנגלית</option></select>
+        </div>
+        <div class="field">
+          <label for="token">GitHub token להעלאה</label>
+          <input id="token" type="password" autocomplete="off" placeholder="ghp_…">
+        </div>
+      </div>
+      <p class="hint">הטוקן משמש רק בדפדפן הנוכחי ואינו נשמר. נדרש Fine-grained token עם הרשאת Contents: Read and write למאגר הזה.</p>
+      <div class="warning">המאגר ציבורי: ההקלטה והתמלול שיועלו אליו יהיו גלויים לכל מי שיגיע למאגר.</div>
+      <button id="start" type="button">התחלת תמלול</button>
+      <p id="message" class="message" role="status">מוכן לקבלת קובץ.</p>
+    </section>
+    <section class="panel">
+      <div class="results-head"><h2>תוצאות אחרונות</h2><button id="refresh" class="secondary" type="button">רענון</button></div>
+      <div id="results" class="results"><p class="muted">טוען תוצאות…</p></div>
+    </section>
+    <footer>העיבוד מתבצע באמצעות Kaggle ו־whisper.cpp. זמינות GPU כפופה למכסה ולזמינות ב־Kaggle.</footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+name: Transcribe audio with Kaggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      audio_source:
+        description: "Repository path (uploads/...) or direct HTTPS audio URL"
+        required: true
+        type: string
+      language:
+        description: "Transcription language"
+        required: true
+        type: choice
+        options:
+          - he
+          - en
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kaggle-transcription
+  cancel-in-progress: false
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: pip install --upgrade kaggle
+      - name: Configure Kaggle credentials
+        env:
+          KAGGLE_USER_NAME: ${{ secrets.KAGGLE_USER_NAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          test -n "$KAGGLE_USER_NAME" || (echo "Missing KAGGLE_USER_NAME secret" && exit 1)
+          test -n "$KAGGLE_KEY" || (echo "Missing KAGGLE_KEY secret" && exit 1)
+          mkdir -p ~/.kaggle
+          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USER_NAME" "$KAGGLE_KEY" > ~/.kaggle/kaggle.json
+          chmod 600 ~/.kaggle/kaggle.json
+      - name: Prepare notebook
+        env:
+          AUDIO_SOURCE: ${{ inputs.audio_source }}
+          LANGUAGE: ${{ inputs.language }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: python scripts/prepare_notebook.py
+      - name: Push notebook to Kaggle
+        run: kaggle kernels push -p kaggle_kernel
+      - name: Wait for Kaggle notebook
+        env:
+          KAGGLE_USER_NAME: ${{ secrets.KAGGLE_USER_NAME }}
+          KERNEL_SLUG: ${{ github.repository_owner }}/transcribe-${{ github.run_id }}
+        run: |
+          for i in $(seq 1 210); do
+            STATUS=$(kaggle kernels status "$KERNEL_SLUG" 2>&1 || true)
+            echo "$STATUS"
+            if echo "$STATUS" | grep -Eqi 'complete|completed'; then exit 0; fi
+            if echo "$STATUS" | grep -Eqi 'error|failed'; then exit 1; fi
+            sleep 60
+          done
+          echo "Kaggle kernel timed out"
+          exit 1
+      - name: Download notebook output
+        env:
+          KERNEL_SLUG: ${{ github.repository_owner }}/transcribe-${{ github.run_id }}
+        run: |
+          mkdir -p results
+          kaggle kernels output "$KERNEL_SLUG" -p kaggle-output
+          cp kaggle-output/transcript.txt "results/transcript-${{ github.run_id }}.txt"
+          cp kaggle-output/metadata.json "results/metadata-${{ github.run_id }}.json" || true
+      - name: Commit transcript
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/
+          git commit -m "Save transcription result ${{ github.run_id }}" || echo "No changes to commit"
+          git push

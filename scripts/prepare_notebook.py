@@ -22,7 +22,7 @@ metadata = {
     "title": f"Transcription {run_id}",
     "code_file": "transcribe.py",
     "language": "python",
-    "kernel_type": "notebook",
+    "kernel_type": "script",
     "is_private": True,
     "enable_gpu": True,
     "enable_internet": True,

@@ -35,14 +35,12 @@ jobs:
         run: pip install --upgrade six kaggle
       - name: Configure Kaggle credentials
         env:
-          KAGGLE_USER_NAME: ${{ secrets.KAGGLE_USER_NAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
-          test -n "$KAGGLE_USER_NAME" || (echo "Missing KAGGLE_USER_NAME secret" && exit 1)
-          test -n "$KAGGLE_KEY" || (echo "Missing KAGGLE_KEY secret" && exit 1)
+          test -n "$KAGGLE_API_TOKEN" || (echo "Missing KAGGLE_API_TOKEN secret. Create a token at https://www.kaggle.com/settings and add it to GitHub Actions secrets." && exit 1)
           mkdir -p ~/.kaggle
-          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USER_NAME" "$KAGGLE_KEY" > ~/.kaggle/kaggle.json
-          chmod 600 ~/.kaggle/kaggle.json
+          printf '%s' "$KAGGLE_API_TOKEN" > ~/.kaggle/access_token
+          chmod 600 ~/.kaggle/access_token
       - name: Prepare notebook
         env:
           AUDIO_SOURCE: ${{ inputs.audio_source }}

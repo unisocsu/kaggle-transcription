@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Kaggle CLI
-        run: pip install --upgrade kaggle
+        run: pip install --upgrade six kaggle
       - name: Configure Kaggle credentials
         env:
           KAGGLE_USER_NAME: ${{ secrets.KAGGLE_USER_NAME }}
